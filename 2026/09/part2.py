@@ -46,7 +46,7 @@ def looped(grid, x, y, dir, ex, ey):
 
     while (x, y) != (ex, ey):
         traces += 1
-        # left, above, right, below
+
         match (dx, dy, grid[y][x]):
             case (_, diry, "|" | "L" | "J") if diry != 1:
                 dx, dy = neighbors["above"]["coords"]

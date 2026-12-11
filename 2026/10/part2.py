@@ -26,41 +26,49 @@ def bfs(grid, s):
     return visited
 
 def heuristic(n, distances):
-    total = 0
-    for pos in n:
-        total += distances[pos]
-    return total
+    return max(distances[p] for p in n)
 
-def a_star(start, goal, distances):
-    open_list = []
-    closed_list = []
-    g = 0
+def get_neighbors_group(grid, n):
+    neighbors = list()
+    for dx, dy in ((-1, 0), (0, -1), (1, 0), (0, 1)):
+        new_positions = set()
+        for pos in n:
+            nx, ny = pos[0] + dx, pos[1] + dy
+            if 0 <= nx < len(grid[0]) and 0 <= ny < len(grid) and grid[ny][nx] != "#":
+                new_positions.add((nx, ny))
+            else:
+                new_positions.add(pos)
+        neighbors.append(tuple(new_positions))
+    return neighbors
+
+def a_star(grid, start, distances):
     h = heuristic(start, distances)
-    f = g + h
-    heapq.heappush(open_list, (f, g, h, start))
+    queue = [(h, 0, h, start)]
+    best = {start: 0}
 
-    while open_list:
-        f, g, h, current = heapq.heappop(open_list)
+    while queue:
+        f, g, h, current = heapq.heappop(queue)
 
-        if current == goal:
+        if g != best[current]:
+            continue
+
+        if h == 0:
             return g
 
-        closed_list.append(current)
+        ng = g + 1
 
-        for neighbor in get_neighbors_group(current):
-            if neighbor in closed_list:
+        for neighbor in get_neighbors_group(grid, current):
+            if neighbor == current:
                 continue
 
-            tentative_g = g + 1
+            if ng >= best.get(neighbor, float("inf")):
+                continue
 
-            for (n_f, n_g, n_h, n) in open_list:
-                if n == neighbor:
-                    if tentative_g < n_g:
-                        heapq.heappush(open_list, (tentative_g + n_h, tentative_g, n_h, n))
-                    break
-            else:
-                n_h = heuristic(neighbor, distances)
-                heapq.heappush(open_list, (tentative_g + n_h, tentative_g, n_h, neighbor))
+            best[neighbor] = ng
+
+            nh = heuristic(neighbor, distances)
+
+            heapq.heappush(queue, (ng + nh, ng, nh, neighbor))
 
 regions = list()
 region = list()
@@ -72,3 +80,19 @@ for line in input:
         region.append(line)
 regions.append(region)
 
+total = 1
+for region in regions:
+    robots = set()
+    shelters = set()
+    for y in range(len(region)):
+        for x in range(len(region[0])):
+            if region[y][x] == "@":
+                robots.add((x, y))
+            elif region[y][x] == "S":
+                shelters.add((x, y))
+    distances = dict()
+    for shelter in shelters:
+        distances.update(bfs(region, shelter))
+    total *= a_star(region, tuple(robots), distances)
+
+print(total)
